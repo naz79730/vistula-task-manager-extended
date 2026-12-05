@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Statistics</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6fb; color: #222; }
+    header { background: #2b4162; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header a { color: #fff; }
+    main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .card .label { font-size: .85rem; color: #666; }
+    .card .value { font-size: 2rem; font-weight: 700; margin-top: 4px; }
+    .progress { height: 10px; background: #e5e9f2; border-radius: 5px; margin-top: 8px; overflow: hidden; }
+    .progress div { height: 100%; background: #2e9e5b; width: 0; transition: width .3s; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-top: 24px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eef0f4; }
+    th { background: #eef2f8; }
+    button { font: inherit; padding: 10px 18px; border: 0; border-radius: 6px; background: #2b4162; color: #fff; cursor: pointer; margin-top: 24px; }
+    .muted { color: #666; font-size: .9rem; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Task Statistics</h1>
+    <a href="index.html">&larr; Back to Task Manager</a>
+  </header>
+
+  <main>
+    <p class="muted">Implemented by: Salih Efe Öztürk, student ID <strong>79732</strong></p>
+
+    <div class="cards">
+      <div class="card"><div class="label">Total tasks</div><div class="value" id="total">-</div></div>
+      <div class="card"><div class="label">Completed</div><div class="value" id="completed">-</div></div>
+      <div class="card"><div class="label">Incomplete</div><div class="value" id="incomplete">-</div></div>
+      <div class="card">
+        <div class="label">Completed (%)</div><div class="value" id="percent">-</div>
+        <div class="progress"><div id="percent-bar"></div></div>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>Category</th><th>Number of tasks</th></tr></thead>
+      <tbody id="category-stats"><tr><td colspan="2" class="muted">Loading...</td></tr></tbody>
+    </table>
+
+    <button id="refresh" type="button">Refresh Statistics</button>
+    <p id="status" class="muted"></p>
+  </main>
+
+  <script>
+    // Statistics are calculated from live Supabase data on every load/refresh (nothing hardcoded).
+    let config = null;
+
+    async function loadConfig() {
+      const response = await fetch('config.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('config.json could not be loaded');
+      const raw = await response.json();
+      config = { url: raw.supabaseUrl.replace(/\/$/, ''), key: raw.supabaseAnonKey };
+    }
+
+    async function get(path) {
+      const headers = { apikey: config.key };
+      if (config.key.startsWith('eyJ')) headers.Authorization = `Bearer ${config.key}`;
+      const response = await fetch(`${config.url}/rest/v1${path}`, { headers });
+      if (!response.ok) throw new Error(`GET ${path} failed (${response.status})`);
+      return response.json();
+    }
+
+    async function refreshStatistics() {
+      const status = document.getElementById('status');
+      status.className = 'muted';
+      status.textContent = 'Loading latest data from Supabase...';
+      try {
+        if (!config) await loadConfig();
+
+        const [tasks, categories] = await Promise.all([
+          get('/tasks?select=id,completed,category_id'),
+          get('/categories?select=id,name&order=name.asc')
+        ]);
+
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const incomplete = total - completed;
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 1000) / 10;
+
+        document.getElementById('total').textContent = total;
+        document.getElementById('completed').textContent = completed;
+        document.getElementById('incomplete').textContent = incomplete;
+        document.getElementById('percent').textContent = `${percent}%`;
+        document.getElementById('percent-bar').style.width = `${percent}%`;
+
+        // Count tasks per category (categories without tasks show 0)
+        const counts = {};
+        tasks.forEach(t => { counts[t.category_id] = (counts[t.category_id] || 0) + 1; });
+
+        const body = document.getElementById('category-stats');
+        body.innerHTML = '';
+        categories.forEach(category => {
+          const row = document.createElement('tr');
+          const name = document.createElement('td');
+          name.textContent = category.name;
+          const count = document.createElement('td');
+          count.textContent = counts[category.id] || 0;
+          row.append(name, count);
+          body.appendChild(row);
+        });
+        const withoutCategory = tasks.filter(t => t.category_id === null).length;
+        if (withoutCategory > 0) {
+          const row = document.createElement('tr');
+          row.innerHTML = '<td><em>No category</em></td>';
+          const count = document.createElement('td');
+          count.textContent = withoutCategory;
+          row.appendChild(count);
+          body.appendChild(row);
+        }
+
+        status.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (error) {
+        console.error(error);
+        status.className = 'error';
+        status.textContent = error.message;
+      }
+    }
+
+    document.getElementById('refresh').addEventListener('click', refreshStatistics);
+    refreshStatistics();
+  </script>
+</body>
+</html>
