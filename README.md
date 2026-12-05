@@ -138,7 +138,9 @@ To use your own database: create a Supabase project, run `database.sql` in the S
 
 ## Team collaboration (Pull Requests)
 
-| Pull Request | Description |
-|---|---|
-| Salih's PR to my repository: _link will be added after merge_ | Adds `statistics.html` to this repository |
-| [My PR to Salih's repository](https://github.com/vistula-team-project-79732/vistula-task-manager-extended/pull/1) | Adds `statistics.html` to Salih's repository |
+Both Pull Requests are merged.
+
+| Pull Request | Author | Description |
+|---|---|---|
+| [naz79730/vistula-task-manager-extended#1](https://github.com/naz79730/vistula-task-manager-extended/pull/1) | Salih Efe Öztürk (79732) | Adds `statistics.html` to my repository. I reviewed, tested and merged it. |
+| [vistula-team-project-79732/vistula-task-manager-extended#1](https://github.com/vistula-team-project-79732/vistula-task-manager-extended/pull/1) | Sudenaz Çetinkaya (79730) | Adds `statistics.html` to Salih's repository. |
