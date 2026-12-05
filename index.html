@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager Extended - Sudenaz Çetinkaya</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>Task Manager <small>Extended</small></h1>
+      <p class="subtitle">Tasks and categories stored in Supabase</p>
+    </div>
+    <nav class="nav">
+      <a href="statistics.html">Statistics</a>
+      <a href="info.json">info.json</a>
+    </nav>
+  </header>
+
+  <p id="status" class="status" hidden></p>
+
+  <main class="container">
+    <!-- Categories -->
+    <aside class="panel">
+      <h2>Categories</h2>
+      <ul id="categoryList" class="category-list"></ul>
+
+      <form id="categoryForm" class="stack">
+        <label for="categoryName">New category</label>
+        <input id="categoryName" type="text" maxlength="40" placeholder="e.g. Sport" required>
+        <button type="submit">Add category</button>
+      </form>
+    </aside>
+
+    <!-- Tasks -->
+    <section class="panel">
+      <h2>Add a task</h2>
+      <form id="taskForm" class="task-form">
+        <input id="taskTitle" type="text" maxlength="100" placeholder="Title" required>
+        <input id="taskDescription" type="text" maxlength="250" placeholder="Description (optional)">
+        <select id="taskCategory" required></select>
+        <button type="submit">Add task</button>
+      </form>
+
+      <div class="list-header">
+        <h2>Tasks</h2>
+        <div class="filters">
+          <label>Category
+            <select id="categoryFilter">
+              <option value="">All</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="statusFilter">
+              <option value="">All</option>
+              <option value="false">Incomplete</option>
+              <option value="true">Completed</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p id="taskSummary" class="muted"></p>
+      <ul id="taskList" class="task-list"></ul>
+    </section>
+  </main>
+
+  <footer id="footer" class="footer"></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
